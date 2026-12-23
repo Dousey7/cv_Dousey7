@@ -54,31 +54,48 @@ $(function(){
 	$('#contact-form').submit(function(e){
 		e.preventDefault();
 		$('.comments').empty();
-		var postdata = $('#contact-form').serialize();
+		$('#contact-form .thank-you').remove();
 
-		$.ajax({
-			type: 'POST',
-			url: 'php/contact.php',
-			data: postdata,
-			dataType: 'json',
-			success: function(result) {
-				if(result.isSuccess) {
-					$("#contact-form").append("<p class='thank-you'>Votre message a bien ete envoye. Merci de m'avoir contacte </p>");
-					$('#contact-form')[0].reset();
-				}
-				else {
-					$("#firstname + .comments").html(result.firstnameError);
-					$("#name + .comments").html(result.nameError);
-					$("#email + .comments").html(result.emailError);
-					$("#phone + .comments").html(result.phoneError);
-					$("#message + .comments").html(result.messageError);
-				}
-			},
-			error: function() {
-				$("#contact-form").append("<p class='text-danger'>Une erreur est survenue. Veuillez réessayer plus tard.</p>");
-			}
+		// Site statique (GitHub Pages) : la demande part sur WhatsApp au lieu d'un script PHP
+		var data = {
+			firstname: $.trim($('#firstname').val()),
+			name: $.trim($('#name').val()),
+			email: $.trim($('#email').val()),
+			phone: $.trim($('#phone').val()),
+			service: $('#service-type').val(),
+			message: $.trim($('#message').val())
+		};
+
+		var errors = {
+			firstname: data.firstname ? "" : "Je veux connaitre ton prénom !",
+			name: data.name ? "" : "Et oui je veux tout savoir. Même ton nom !",
+			email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) ? "" : "Ce n'est pas un email valide.",
+			phone: /^[0-9 +]*$/.test(data.phone) ? "" : "Que des chiffres, des espaces et le +.",
+			message: data.message ? "" : "Décrivez votre projet s'il vous plaît."
+		};
+
+		var hasError = false;
+		$.each(errors, function(field, error){
+			if (!error) return;
+			$("#" + field + " + .comments").text(error);
+			hasError = true;
 		});
+		if (hasError) return;
 
+		var lines = [
+			"Bonjour Seydou, demande de devis depuis le site :",
+			"Nom : " + data.firstname + " " + data.name,
+			"Email : " + data.email
+		];
+		if (data.phone) lines.push("Téléphone : " + data.phone);
+		if (data.service) lines.push("Projet : " + data.service);
+		lines.push("", data.message);
+
+		var url = "https://wa.me/221771127610?text=" + encodeURIComponent(lines.join("\n"));
+		if (!window.open(url, "_blank")) window.location.href = url;
+
+		$("#contact-form").append("<p class='thank-you'>WhatsApp s'ouvre avec votre demande : il ne reste qu'à appuyer sur Envoyer. Merci !</p>");
+		$('#contact-form')[0].reset();
 	});
 
 });
